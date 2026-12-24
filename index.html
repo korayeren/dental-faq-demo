@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Harbor Dental FAQ chatbot demo</title>
+<meta name="claude:search" content="A demo FAQ chatbot for a fictional dental clinic. Visitors type a question about hours, prices, appointments or treatments and get an answer from a fixed list, or are told to contact reception. A simple chat window in teal.">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#eef5f4;--card:#fff;--ink:#14302e;--soft:#56706d;--teal:#0f6e66;--on:#fff;--line:#cfe0dd;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1c1b;--card:#162a28;--ink:#e4f1ef;--soft:#9ab6b2;--teal:#5cc8bc;--on:#08201d;--line:#294441;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0e1c1b;--card:#162a28;--ink:#e4f1ef;--soft:#9ab6b2;--teal:#5cc8bc;--on:#08201d;--line:#294441;color-scheme:dark}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:34rem;margin:auto;height:100%;display:flex;flex-direction:column;padding:1rem;gap:.75rem}
+h1{font-size:1.35rem;margin:0}p{margin:0}small{color:var(--soft)}
+#log{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:.5rem}
+.m{padding:.6rem .85rem;border-radius:14px;max-width:85%;background:var(--card);border:1px solid var(--line);align-self:flex-start}
+.u{align-self:flex-end;background:var(--teal);color:var(--on);border-color:var(--teal)}
+#chips{display:flex;gap:.4rem;flex-wrap:wrap}
+button,input{font:inherit;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:.55rem .75rem}
+button{cursor:pointer}
+form{display:flex;gap:.5rem}input{flex:1;min-width:0}
+form button{background:var(--teal);color:var(--on)}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Harbor Dental</h1><small>Demo with a fictional clinic. Answers come only from our FAQ.</small></header>
+<div id="log" aria-live="polite"></div>
+<div id="chips"></div>
+<form id="f"><input id="q" aria-label="Your question" placeholder="Ask a question" autocomplete="off"><button>Send</button></form>
+</main>
+<script>
+// Edit this list to change the bot: [question, keywords, answer]
+const FAQ=[
+["What are your opening hours?","hour hours open close time","We are open Monday to Friday 9:00–18:00 and Saturday 10:00–14:00."],
+["Are you open on weekends?","weekend saturday sunday","Saturday 10:00–14:00. We are closed on Sunday."],
+["Where are you located?","where location located address find","12 Harbor Street, next to the central bus stop."],
+["Is there parking?","parking park car","Yes, free parking for patients behind the building."],
+["How do I book an appointment?","book booking appointment schedule reserve","Call +1 555 0100 or email hello@harbordental.example."],
+["How do I cancel or reschedule?","cancel reschedule change move","Please tell us at least 24 hours in advance."],
+["Do you accept new patients?","new patient patients register","Yes. Arrive 10 minutes early to fill in a short form."],
+["How much is a check-up?","checkup check exam consultation","A routine check-up is $60."],
+["How much is a cleaning?","cleaning clean hygiene scaling","A professional cleaning is $90."],
+["Do you offer teeth whitening?","whitening whiten white","Yes, in-clinic whitening is $250."],
+["How much is a filling?","filling cavity fillings","Fillings start at $120. The dentist confirms the price after an exam."],
+["Do you do dental implants?","implant implants","Yes. Implants start with a consultation and a personal quote."],
+["Do you offer braces or aligners?","braces aligner aligners orthodontic","We offer clear aligners after an assessment."],
+["Do you treat children?","child children kid kids pediatric","Yes, from age 3."],
+["Which insurance do you accept?","insurance insurer covered coverage","Please send your insurer’s name to reception and we will check it."],
+["How can I pay?","pay payment card cash installment","Cash and all major cards."],
+["How often should I have a check-up?","often frequency regularly","Ask your dentist. Many patients come every 6 to 12 months."],
+["I am nervous about the dentist.","nervous anxious afraid scared fear","Tell us when you book. We can go slowly and take breaks."],
+["I have a dental emergency.","emergency pain toothache broken swelling bleeding hurts urgent","Call +1 555 0100 now. For trouble breathing or swallowing, heavy bleeding or fast-spreading swelling, call your local emergency number."],
+["How can I contact you?","contact phone email call reception","Phone +1 555 0100 or email hello@harbordental.example."],
+["What are your prices?","price prices cost costs much expensive cheap fee fees","Check-up $60, cleaning $90, whitening $250, fillings from $120. For other treatments, please ask reception."]];
+const UNKNOWN="I don’t know that one. Please call reception on +1 555 0100 or email hello@harbordental.example.";
+const log=document.getElementById('log'),input=document.getElementById('q');
+function say(text,user){const d=document.createElement('div');d.className='m'+(user?' u':'');d.textContent=text;log.appendChild(d);log.scrollTop=log.scrollHeight}
+function answer(q){
+ const words=q.toLowerCase().replace(/check[- ]up/g,'checkup').match(/[a-z]+/g)||[];
+ let best=null,score=0;
+ for(const [,keys,a] of FAQ){
+  const k=keys.split(' ');
+  let s=words.filter(w=>k.includes(w)).length;
+  if(k.includes('emergency')&&s)s+=10;
+  if(s>score){score=s;best=a}
+ }
+ return best||UNKNOWN;
+}
+function ask(q){say(q,true);say(answer(q))}
+document.getElementById('f').onsubmit=e=>{e.preventDefault();const q=input.value.trim();if(q){ask(q);input.value=''}};
+[0,4,9,18].forEach(i=>{const b=document.createElement('button');b.type='button';b.textContent=FAQ[i][0];b.onclick=()=>ask(FAQ[i][0]);document.getElementById('chips').appendChild(b)});
+say("Hi! Ask me about hours, prices or appointments.");
+</script>
+</body>
+</html>
